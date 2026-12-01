@@ -31,6 +31,12 @@ Ou servir le dossier, par exemple : `python3 -m http.server`, puis http://localh
 - `?mode=monuments` : ouvrir directement un mode
 - `?jour=3` : rejouer un jour passé (archives, ne compte pas dans les stats)
 
+## Mise en ligne (GitHub Pages)
+
+Le site est 100 % statique : GitHub Pages sert directement les fichiers du dépôt
+(Settings → Pages → Deploy from a branch → branche + dossier `/ (root)`).
+Le fichier `.nojekyll` désactive le traitement Jekyll, inutile ici.
+
 ## Ajouter des images ou un mode
 
 Tout est dans `js/puzzles.js`. Chaque entrée pointe vers un article Wikipédia anglais (`wiki`) :
