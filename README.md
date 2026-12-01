@@ -16,11 +16,15 @@ Quand un mode est fini, le jeu propose le suivant.
 
 ## Règles
 
-1. **Piocher** une pièce : +1 au score.
-2. **La poser** à sa place. Après 3 essais ratés, elle se place toute seule.
-3. **Deviner** à tout moment. Une mauvaise réponse pose la pièce en main et en pioche une nouvelle : +1 pour la pièce, +2 de pénalité.
+On part de **100 points**, le plus gros score gagne.
 
-Le plus petit score gagne. Tout le monde a la même image et reçoit les pièces dans le même ordre
+1. **Piocher** une pièce : −3.
+2. **La poser** en un seul essai ; elle rejoint ensuite sa vraie place.
+   Pile au bon endroit : +2, juste à côté (diagonale comprise) : +1, plus loin : 0.
+3. **Deviner** à tout moment. Une mauvaise réponse : −5, la pièce en main se pose toute seule
+   et une nouvelle arrive.
+
+Tout le monde a la même image et reçoit les pièces dans le même ordre
 (tirage déterministe basé sur la date). Le résultat se partage sous forme de grille d'emojis.
 
 ## Lancer le jeu

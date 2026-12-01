@@ -24,7 +24,7 @@
     <div class="compteurs">
       <div><strong id="nb-pieces">0</strong><span>pièces</span></div>
       <div><strong id="nb-erreurs">0</strong><span>erreurs</span></div>
-      <div><strong id="score">0</strong><span>score</span></div>
+      <div><strong id="score">0</strong><span>points</span></div>
     </div>
 
     <div class="plateau-wrap">
@@ -56,11 +56,12 @@
     <h2>Comment jouer</h2>
     <p>Chaque jour, <strong>une image par mode</strong> (🖼️ Tableaux, 🏛️ Monuments, 🐾 Animaux) est cachée dans un puzzle de 36 pièces. Le but : <strong>la deviner en piochant le moins de pièces possible.</strong></p>
     <ol>
-      <li><strong>Pioche</strong> une pièce (+1 au score).</li>
-      <li><strong>Pose-la</strong> à sa place sur le plateau. Après 3 essais ratés, elle se place toute seule.</li>
-      <li>Dès que tu penses savoir, <strong>propose une réponse</strong>. Si c'est faux, la pièce en main se pose toute seule et une nouvelle arrive : <strong>+1 pour la pièce, +2 de pénalité</strong>.</li>
+      <li>Tu pars de <strong>100 points</strong>. Chaque pièce piochée coûte <strong>−3</strong>.</li>
+      <li><strong>Pose-la</strong> en un seul essai : elle rejoint ensuite sa vraie place.<br>
+        🟩 Pile au bon endroit : <strong>+2</strong> · 🟨 Juste à côté : <strong>+1</strong> · 🟧 Plus loin : 0</li>
+      <li>Dès que tu penses savoir, <strong>propose une réponse</strong>. Si c'est faux : <strong>−5</strong>, la pièce en main se pose toute seule et une nouvelle arrive.</li>
     </ol>
-    <p>Le plus petit score gagne. Tout le monde a le même puzzle, et les pièces arrivent dans le même ordre pour tout le monde.</p>
+    <p>Le plus gros score gagne. Tout le monde a le même puzzle, et les pièces arrivent dans le même ordre pour tout le monde.</p>
     <p>Fais les modes dans l'ordre ou comme tu veux : chacun a son score, sa série et ses stats.</p>
     <p class="petit">Les images viennent de Wikimedia Commons (domaine public ou licences libres, crédits affichés en fin de partie).</p>
     <button class="btn btn-primaire" data-fermer>C'est parti</button>

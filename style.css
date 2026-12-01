@@ -126,7 +126,18 @@ main {
 .plateau.actif .case:not(.posee):hover { background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--accent); }
 .case.posee { box-shadow: none; animation: pop .3s ease-out; }
 .case.revelee { animation: apparition .6s ease-out both; }
-.case.erreur { animation: secoue .35s; background: rgba(229, 98, 106, .35); }
+.case.vise-proche { animation: secoue .35s; background: rgba(242, 181, 68, .45); }
+.case.vise-loin { animation: secoue .35s; background: rgba(229, 98, 106, .45); }
+.case.arrivee { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 1; }
+/* Pastille de précision sur les pièces posées (pendant la partie) */
+.case[data-precision="2"]::after, .case[data-precision="1"]::after, .case[data-precision="0"]::after {
+  content: ""; position: absolute; top: 4px; right: 4px;
+  width: 8px; height: 8px; border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(0,0,0,.6);
+}
+.case[data-precision="2"]::after { background: var(--vert); }
+.case[data-precision="1"]::after { background: #f2d544; }
+.case[data-precision="0"]::after { background: #f08a3c; }
 
 .piece { background-repeat: no-repeat; }
 

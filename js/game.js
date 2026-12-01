@@ -4,8 +4,12 @@
   // ---------- Réglages ----------
   const GRILLE = 6;                 // 6 x 6
   const NB = GRILLE * GRILLE;       // 36 pièces
-  const PENALITE_REPONSE = 2;       // une mauvaise réponse = +2, plus la pièce piochée automatiquement (+1)
-  const ESSAIS_PLACEMENT = 3;       // après 3 mauvais placements, la pièce se pose seule
+  // Points : on part de 100, le plus haut gagne
+  const DEPART = 100;
+  const COUT_PIECE = 3;             // chaque pièce piochée
+  const COUT_ERREUR = 5;            // chaque mauvaise réponse
+  const BONUS = { 2: 2, 1: 1, 0: 0, [-1]: 0 }; // précision -> bonus (2 = pile, 1 = à côté, 0 = loin, -1 = auto)
+  const CARRE_PRECISION = { 2: "🟩", 1: "🟨", 0: "🟧", [-1]: "⬜" };
   const LANCEMENT = new Date(2026, 11, 1); // jour n°1 (heure locale)
 
   const MODES = window.MODES;
@@ -54,13 +58,13 @@
   };
   const CLE_PARTIE = (mode, j) => `puzzdle:${mode}:partie:${j}`;
   const CLE_STATS = (mode) => `puzzdle:${mode}:stats`;
-  const etatVide = () => ({ piochees: 0, posees: 0, ratesPlacement: 0, reponses: [], statut: "en-cours" });
+  const etatVide = () => ({ piochees: 0, posees: 0, precisions: [], reponses: [], statut: "en-cours" });
   const lirePartie = (mode, j) => Object.assign(etatVide(), stock.lire(CLE_PARTIE(mode, j), {}));
   const sauver = () => stock.ecrire(CLE_PARTIE(MODE.id, JOUR), etat);
 
   function lireStats(mode) {
     const s = Object.assign(
-      { jouees: 0, gagnees: 0, serie: 0, serieMax: 0, dernierJourGagne: 0, scores: [] },
+      { jouees: 0, gagnees: 0, serie: 0, serieMax: 0, dernierJourGagne: 0, points: [] },
       stock.lire(CLE_STATS(mode), {})
     );
     if (s.dernierJourGagne < AUJOURDHUI - 1) s.serie = 0; // série cassée si un jour a été sauté
@@ -100,7 +104,17 @@
   const legende = (p) => (p.artiste ? `${p.artiste}, ${p.annee}` : p.info || "");
 
   // ---------- Score ----------
-  const score = () => etat.piochees + PENALITE_REPONSE * etat.reponses.length;
+  const precision = (e, k) => (e.precisions[k] ?? -1); // précision de la k-ième pièce posée
+  const bonusTotal = (e = etat) => e.precisions.reduce((t, p) => t + BONUS[p], 0);
+  function score(e = etat) {
+    if (e.statut === "perdu") return 0;
+    return Math.max(0, DEPART - COUT_PIECE * e.piochees - COUT_ERREUR * e.reponses.length + bonusTotal(e));
+  }
+  // Distance entre deux cases, diagonales comprises (case voisine = 1)
+  const distance = (a, b) => Math.max(
+    Math.abs(Math.floor(a / GRILLE) - Math.floor(b / GRILLE)),
+    Math.abs((a % GRILLE) - (b % GRILLE))
+  );
   const pieceCourante = () => (etat.piochees > etat.posees ? ORDRE[etat.piochees - 1] : null);
   const fini = () => etat.statut !== "en-cours";
 
@@ -166,8 +180,10 @@
     $("nb-erreurs").textContent = etat.reponses.length;
     $("score").textContent = score();
 
+    const precisionCase = new Map(ORDRE.slice(0, etat.posees).map((idx, k) => [idx, precision(etat, k)]));
     if (geo) {
       cases.forEach((d, i) => {
+        d.dataset.precision = !fini() && precisionCase.has(i) ? precisionCase.get(i) : "";
         const visible = estPosee(i) || fini();
         if (visible && !d.classList.contains("piece")) {
           habiller(d, i);
@@ -198,9 +214,8 @@
       btn.textContent = "Voir le résultat";
       btn.disabled = false;
     } else if (courante !== null) {
-      const restants = ESSAIS_PLACEMENT - etat.ratesPlacement;
-      txt.innerHTML = `<strong>Pose cette pièce</strong> sur le plateau.<br>` +
-        `${restants} essai${restants > 1 ? "s" : ""} avant placement automatique.`;
+      txt.innerHTML = `<strong>Où va cette pièce ?</strong> Un seul essai.<br>` +
+        `Pile dessus : <strong>+2</strong> · juste à côté : <strong>+1</strong>`;
       btn.textContent = "Piocher une pièce";
       btn.disabled = true;
     } else if (etat.piochees >= NB) {
@@ -209,9 +224,9 @@
       btn.disabled = true;
     } else {
       txt.innerHTML = etat.piochees === 0
-        ? `<strong>Pioche ta première pièce.</strong><br>Moins tu en pioches, meilleur est ton score.`
-        : `Tu as reconnu ? <strong>Devine !</strong><br>Sinon, pioche une autre pièce (+1).`;
-      btn.textContent = `Piocher une pièce (+1)`;
+        ? `<strong>Pioche ta première pièce.</strong><br>Tu pars de ${DEPART} points : moins tu pioches, plus tu en gardes.`
+        : `Tu as reconnu ? <strong>Devine !</strong><br>Sinon, pioche une autre pièce.`;
+      btn.textContent = `Piocher une pièce (−${COUT_PIECE})`;
       btn.disabled = !geo;
     }
 
@@ -233,35 +248,35 @@
     if (fini()) return ouvrir("modal-resultat");
     if (pieceCourante() !== null || etat.piochees >= NB || !geo) return;
     etat.piochees++;
-    etat.ratesPlacement = 0;
     sauver();
     rendu();
   }
 
+  function flash(i, classe, duree) {
+    const d = cases[i];
+    d.classList.remove(classe);
+    void d.offsetWidth; // relance l'animation
+    d.classList.add(classe);
+    setTimeout(() => d.classList.remove(classe), duree);
+  }
+
   function poser(i) {
     const courante = pieceCourante();
-    if (courante === null || fini()) return;
-    if (i === courante) {
-      etat.posees++;
-      etat.ratesPlacement = 0;
-      sauver();
-      rendu();
-      return;
-    }
-    if (estPosee(i)) return;
-    etat.ratesPlacement++;
-    const d = cases[i];
-    d.classList.remove("erreur");
-    void d.offsetWidth; // relance l'animation
-    d.classList.add("erreur");
-    setTimeout(() => d.classList.remove("erreur"), 400);
-    if (etat.ratesPlacement >= ESSAIS_PLACEMENT) {
-      etat.posees++;
-      etat.ratesPlacement = 0;
-      toast("Pièce placée automatiquement");
-    }
+    if (courante === null || fini() || estPosee(i)) return;
+    // Un seul essai : la pièce rejoint toujours sa vraie place, le bonus dépend de la distance
+    const d = distance(i, courante);
+    const p = d === 0 ? 2 : d === 1 ? 1 : 0;
+    etat.precisions[etat.posees] = p;
+    etat.posees++;
     sauver();
     rendu();
+    if (d > 0) {
+      flash(i, p === 1 ? "vise-proche" : "vise-loin", 700);
+      flash(courante, "arrivee", 900);
+    }
+    toast(p === 2 ? "Pile au bon endroit ! +2"
+      : p === 1 ? "Juste à côté ! +1"
+      : `Raté de ${d} cases, la pièce rejoint sa place`);
   }
 
   function deviner(e) {
@@ -279,16 +294,15 @@
     if (titre === PUZZLE.titre) return terminer("gagne");
     if (etat.reponses.includes(titre)) return toast("Tu l'as déjà proposée !");
     etat.reponses.push(titre);
-    // Mauvaise réponse : la pièce en main se pose toute seule et une nouvelle arrive
-    if (pieceCourante() !== null) etat.posees++;
-    etat.ratesPlacement = 0;
+    // Mauvaise réponse : la pièce en main se pose toute seule (sans bonus) et une nouvelle arrive
+    if (pieceCourante() !== null) { etat.precisions[etat.posees] = -1; etat.posees++; }
     const nouvelle = etat.piochees < NB;
     if (nouvelle) etat.piochees++;
     sauver();
     rendu();
     toast(nouvelle
-      ? `Raté ! Nouvelle pièce (+1) et +${PENALITE_REPONSE} au score`
-      : `Raté ! +${PENALITE_REPONSE} au score`);
+      ? `Raté ! −${COUT_ERREUR}, et voici une nouvelle pièce (−${COUT_PIECE})`
+      : `Raté ! −${COUT_ERREUR}`);
   }
 
   function abandonner() {
@@ -298,7 +312,7 @@
 
   function terminer(statut) {
     etat.statut = statut;
-    etat.posees = Math.max(etat.posees, etat.piochees - (pieceCourante() !== null ? 1 : 0));
+    if (pieceCourante() !== null) { etat.precisions[etat.posees] = -1; etat.posees++; }
     sauver();
     if (!ARCHIVE) {
       stats.jouees++;
@@ -307,7 +321,7 @@
         stats.serie = stats.dernierJourGagne === JOUR - 1 ? stats.serie + 1 : 1;
         stats.serieMax = Math.max(stats.serieMax, stats.serie);
         stats.dernierJourGagne = JOUR;
-        stats.scores.push(score());
+        stats.points.push(score());
       } else {
         stats.serie = 0;
       }
@@ -319,21 +333,20 @@
 
   // ---------- Partage ----------
   function textePartage() {
-    const piochees = new Set(ORDRE.slice(0, etat.piochees));
+    const carres = new Map(ORDRE.slice(0, etat.piochees).map((idx, k) => [idx, CARRE_PRECISION[precision(etat, k)]]));
     let grille = "";
     for (let l = 0; l < GRILLE; l++) {
-      for (let c = 0; c < GRILLE; c++) grille += piochees.has(l * GRILLE + c) ? "🟩" : "⬛";
+      for (let c = 0; c < GRILLE; c++) grille += carres.get(l * GRILLE + c) || "⬛";
       grille += "\n";
     }
     const entete = etat.statut === "gagne"
-      ? `✅ Trouvé en ${etat.piochees} pièce${etat.piochees > 1 ? "s" : ""}` +
-        (etat.reponses.length ? ` ${"❌".repeat(etat.reponses.length)}` : "") +
-        `\n⭐ Score : ${score()}`
+      ? `⭐ ${score()} points · ${etat.piochees} pièce${etat.piochees > 1 ? "s" : ""}` +
+        (etat.reponses.length ? ` ${"❌".repeat(etat.reponses.length)}` : "")
       : `🟥 Pas trouvé (${etat.piochees} pièces)`;
     const lien = location.protocol.startsWith("http") ? "\n" + location.origin + location.pathname : "";
     const autres = MODES.filter((m) => m !== MODE).map((m) => {
       const p = lirePartie(m.id, JOUR);
-      if (p.statut === "gagne") return `${m.emoji} ${p.piochees + PENALITE_REPONSE * p.reponses.length}`;
+      if (p.statut === "gagne") return `${m.emoji} ${score(p)}`;
       if (p.statut === "perdu") return `${m.emoji} ✗`;
       return null;
     }).filter(Boolean);
@@ -377,26 +390,29 @@
     const suivant = prochainModeAFaire();
     $("btn-mode-suivant").hidden = !suivant;
     if (suivant) $("btn-mode-suivant").textContent = `Mode suivant : ${suivant.emoji} ${suivant.nom} →`;
+    const s_ = (n) => (n > 1 ? "s" : "");
     $("resultat-score").textContent = gagne
-      ? `Score : ${score()} (${etat.piochees} pièce${etat.piochees > 1 ? "s" : ""}, ${etat.reponses.length} erreur${etat.reponses.length > 1 ? "s" : ""})`
+      ? `${score()} points : ${etat.piochees} pièce${s_(etat.piochees)} (−${COUT_PIECE * etat.piochees}), ` +
+        `${etat.reponses.length} erreur${s_(etat.reponses.length)} (−${COUT_ERREUR * etat.reponses.length}), ` +
+        `bonus de placement +${bonusTotal()}`
       : `Tu as pioché ${etat.piochees} pièce${etat.piochees > 1 ? "s" : ""}.`;
     $("partage-apercu").textContent = textePartage();
   }
 
-  const TRANCHES = [[1, 5], [6, 10], [11, 15], [16, 20], [21, 30], [31, 999]];
+  const TRANCHES = [[90, 999], [80, 89], [70, 79], [60, 69], [50, 59], [0, 49]];
   function remplirStats() {
     $("stats-titre").textContent = `Statistiques · ${MODE.emoji} ${MODE.nom}`;
     const pct = stats.jouees ? Math.round((100 * stats.gagnees) / stats.jouees) : 0;
-    const meilleur = stats.scores.length ? Math.min(...stats.scores) : "–";
+    const meilleur = stats.points.length ? Math.max(...stats.points) : "–";
     $("stats-grille").innerHTML = [
       [stats.jouees, "Jouées"], [pct + "%", "Victoires"], [stats.serie, "Série"], [meilleur, "Meilleur score"],
     ].map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join("");
 
-    const max = Math.max(1, ...TRANCHES.map(([a, b]) => stats.scores.filter((s) => s >= a && s <= b).length));
+    const max = Math.max(1, ...TRANCHES.map(([a, b]) => stats.points.filter((s) => s >= a && s <= b).length));
     const scoreJour = !ARCHIVE && etat.statut === "gagne" ? score() : null;
     $("distribution").innerHTML = TRANCHES.map(([a, b]) => {
-      const n = stats.scores.filter((s) => s >= a && s <= b).length;
-      const label = b === 999 ? `${a}+` : `${a}–${b}`;
+      const n = stats.points.filter((s) => s >= a && s <= b).length;
+      const label = b === 999 ? `${a}+` : a === 0 ? `< ${b + 1}` : `${a}–${b}`;
       const ici = scoreJour !== null && scoreJour >= a && scoreJour <= b;
       return `<div class="barre"><label>${label}</label><div class="${ici ? "aujourdhui" : ""}" style="width:${8 + (92 * n) / max}%">${n}</div></div>`;
     }).join("");
