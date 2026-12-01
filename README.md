@@ -18,7 +18,7 @@ Quand un mode est fini, le jeu propose le suivant.
 
 On part de **100 points**, le plus gros score gagne.
 
-1. **Piocher** une pièce : −3.
+1. **Piocher** une pièce : la première est gratuite, les suivantes coûtent −3.
 2. **La poser** en un seul essai ; elle rejoint ensuite sa vraie place.
    Pile au bon endroit : +2, juste à côté (diagonale comprise) : +1, plus loin : 0.
 3. **Deviner** à tout moment. Une mauvaise réponse : −5, la pièce en main se pose toute seule

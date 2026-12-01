@@ -6,7 +6,7 @@
   const NB = GRILLE * GRILLE;       // 36 pièces
   // Points : on part de 100, le plus haut gagne
   const DEPART = 100;
-  const COUT_PIECE = 3;             // chaque pièce piochée
+  const COUT_PIECE = 3;             // chaque pièce piochée (la première est gratuite)
   const COUT_ERREUR = 5;            // chaque mauvaise réponse
   const BONUS = { 2: 2, 1: 1, 0: 0, [-1]: 0 }; // précision -> bonus (2 = pile, 1 = à côté, 0 = loin, -1 = auto)
   const CARRE_PRECISION = { 2: "🟩", 1: "🟨", 0: "🟧", [-1]: "⬜" };
@@ -106,9 +106,11 @@
   // ---------- Score ----------
   const precision = (e, k) => (e.precisions[k] ?? -1); // précision de la k-ième pièce posée
   const bonusTotal = (e = etat) => e.precisions.reduce((t, p) => t + BONUS[p], 0);
+  const coutPieces = (e = etat) => COUT_PIECE * Math.max(0, e.piochees - 1);
   function score(e = etat) {
     if (e.statut === "perdu") return 0;
-    return Math.max(0, DEPART - COUT_PIECE * e.piochees - COUT_ERREUR * e.reponses.length + bonusTotal(e));
+    const brut = DEPART - coutPieces(e) - COUT_ERREUR * e.reponses.length + bonusTotal(e);
+    return Math.min(DEPART, Math.max(0, brut)); // 100 = score parfait
   }
   // Distance entre deux cases, diagonales comprises (case voisine = 1)
   const distance = (a, b) => Math.max(
@@ -224,9 +226,9 @@
       btn.disabled = true;
     } else {
       txt.innerHTML = etat.piochees === 0
-        ? `<strong>Pioche ta première pièce.</strong><br>Tu pars de ${DEPART} points : moins tu pioches, plus tu en gardes.`
+        ? `<strong>Pioche ta première pièce, elle est gratuite.</strong><br>Tu pars de ${DEPART} points : moins tu pioches ensuite, plus tu en gardes.`
         : `Tu as reconnu ? <strong>Devine !</strong><br>Sinon, pioche une autre pièce.`;
-      btn.textContent = `Piocher une pièce (−${COUT_PIECE})`;
+      btn.textContent = etat.piochees === 0 ? "Piocher une pièce (gratuite)" : `Piocher une pièce (−${COUT_PIECE})`;
       btn.disabled = !geo;
     }
 
@@ -392,7 +394,7 @@
     if (suivant) $("btn-mode-suivant").textContent = `Mode suivant : ${suivant.emoji} ${suivant.nom} →`;
     const s_ = (n) => (n > 1 ? "s" : "");
     $("resultat-score").textContent = gagne
-      ? `${score()} points : ${etat.piochees} pièce${s_(etat.piochees)} (−${COUT_PIECE * etat.piochees}), ` +
+      ? `${score()} points : ${etat.piochees} pièce${s_(etat.piochees)} (−${coutPieces()}), ` +
         `${etat.reponses.length} erreur${s_(etat.reponses.length)} (−${COUT_ERREUR * etat.reponses.length}), ` +
         `bonus de placement +${bonusTotal()}`
       : `Tu as pioché ${etat.piochees} pièce${etat.piochees > 1 ? "s" : ""}.`;
