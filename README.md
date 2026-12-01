@@ -8,7 +8,7 @@ il faut la **deviner en piochant le moins de pièces possible**.
 | Mode | Images |
 | --- | --- |
 | 🖼️ Tableaux | œuvres célèbres (domaine public) |
-| 🏛️ Monuments | lieux et monuments du monde |
+| 🌍 Lieux | monuments et sites naturels du monde |
 | 🐾 Animaux | animaux |
 
 Chaque mode a son puzzle du jour, son score, sa série et ses statistiques.
@@ -18,7 +18,7 @@ Quand un mode est fini, le jeu propose le suivant.
 
 1. **Piocher** une pièce : +1 au score.
 2. **La poser** à sa place. Après 3 essais ratés, elle se place toute seule.
-3. **Deviner** à tout moment. Une mauvaise réponse : +3.
+3. **Deviner** à tout moment. Une mauvaise réponse pose la pièce en main et en pioche une nouvelle : +1 pour la pièce, +2 de pénalité.
 
 Le plus petit score gagne. Tout le monde a la même image et reçoit les pièces dans le même ordre
 (tirage déterministe basé sur la date). Le résultat se partage sous forme de grille d'emojis.
@@ -33,8 +33,10 @@ Ou servir le dossier, par exemple : `python3 -m http.server`, puis http://localh
 
 ## Ajouter des images ou un mode
 
-Tout est dans `js/puzzles.js` : un mode = une liste d'images Wikimedia Commons
-(`fichier` = nom exact du fichier sur Commons). Le jour N affiche l'image N de la liste, puis on boucle.
+Tout est dans `js/puzzles.js`. Chaque entrée pointe vers un article Wikipédia anglais (`wiki`) :
+le jeu affiche l'image principale de l'article (images libres uniquement). Un champ `fichier`
+(nom exact sur Wikimedia Commons) permet de forcer une autre image.
+Le jour N affiche l'entrée N de la liste, puis on boucle : **ajouter en fin de liste**, sans réordonner.
 
 Après une modification, ouvrir `outils/verifier-images.html` pour vérifier que toutes les images se chargent.
 

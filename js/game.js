@@ -4,7 +4,7 @@
   // ---------- Réglages ----------
   const GRILLE = 6;                 // 6 x 6
   const NB = GRILLE * GRILLE;       // 36 pièces
-  const PENALITE_REPONSE = 3;       // une mauvaise réponse = +3
+  const PENALITE_REPONSE = 2;       // une mauvaise réponse = +2, plus la pièce piochée automatiquement (+1)
   const ESSAIS_PLACEMENT = 3;       // après 3 mauvais placements, la pièce se pose seule
   const LANCEMENT = new Date(2026, 11, 1); // jour n°1 (heure locale)
 
@@ -106,14 +106,17 @@
 
   // ---------- Image & rendu des pièces ----------
   let geo = null; // { url, largeurU, hauteurU, decalX, decalY } en unités de pièce
+  let image = null; // { url, credit } de l'image du jour
 
-  function chargerImage(puzzle) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = reject;
-      img.src = window.imageUrl(puzzle);
+  async function chargerImage(puzzle) {
+    const infos = await window.resoudreImage(puzzle);
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("Image introuvable"));
+      i.src = infos.url;
     });
+    return { img, infos };
   }
 
   function calculerGeo(img) {
@@ -276,9 +279,16 @@
     if (titre === PUZZLE.titre) return terminer("gagne");
     if (etat.reponses.includes(titre)) return toast("Tu l'as déjà proposée !");
     etat.reponses.push(titre);
+    // Mauvaise réponse : la pièce en main se pose toute seule et une nouvelle arrive
+    if (pieceCourante() !== null) etat.posees++;
+    etat.ratesPlacement = 0;
+    const nouvelle = etat.piochees < NB;
+    if (nouvelle) etat.piochees++;
     sauver();
     rendu();
-    toast(`Raté ! +${PENALITE_REPONSE} au score`);
+    toast(nouvelle
+      ? `Raté ! Nouvelle pièce (+1) et +${PENALITE_REPONSE} au score`
+      : `Raté ! +${PENALITE_REPONSE} au score`);
   }
 
   function abandonner() {
@@ -357,13 +367,13 @@
   function remplirResultat() {
     const gagne = etat.statut === "gagne";
     $("resultat-titre").textContent = gagne ? "Bravo ! 🎉" : "Dommage…";
-    $("resultat-image").src = window.imageUrl(PUZZLE, 800);
+    $("resultat-image").src = image ? image.url : "";
     $("resultat-image").alt = PUZZLE.titre;
     $("resultat-oeuvre").innerHTML = "";
     const em = document.createElement("em");
     em.textContent = PUZZLE.titre;
     $("resultat-oeuvre").append(em, legende(PUZZLE));
-    $("resultat-credit").href = window.pageCommons(PUZZLE);
+    $("resultat-credit").href = image ? image.credit : "#";
     const suivant = prochainModeAFaire();
     $("btn-mode-suivant").hidden = !suivant;
     if (suivant) $("btn-mode-suivant").textContent = `Mode suivant : ${suivant.emoji} ${suivant.nom} →`;
@@ -481,9 +491,11 @@
     rendu();
 
     const id_ = ++chargementId;
+    image = null;
     chargerImage(PUZZLE)
-      .then((img) => {
+      .then(({ img, infos }) => {
         if (id_ !== chargementId) return; // l'utilisateur a changé de mode entre-temps
+        image = infos;
         geo = calculerGeo(img);
         $("chargement").hidden = true;
         rendu();

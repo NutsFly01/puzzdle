@@ -17,7 +17,7 @@
 </head>
 <body>
 <h1>Vérification des images</h1>
-<p>Chaque image est affichée recadrée en carré, comme dans le jeu. Bordure rouge = fichier introuvable : corrige son nom dans <code>js/puzzles.js</code>.</p>
+<p>Chaque image est affichée recadrée en carré, comme dans le jeu. Bordure rouge = pas d'image : corrige le champ <code>wiki</code> (titre de l'article Wikipédia anglais) dans <code>js/puzzles.js</code>, ou ajoute un champ <code>fichier</code>. Vérifie aussi que l'image affichée est la bonne et qu'elle est reconnaissable.</p>
 <p id="resume">Chargement…</p>
 <div id="contenu"></div>
 <script src="../js/puzzles.js"></script>
@@ -35,11 +35,16 @@
       total++;
       const f = document.createElement("figure");
       const img = document.createElement("img");
-      img.onload = () => { f.className = "ok"; ok++; maj(); };
-      img.onerror = () => { f.className = "ko"; ko++; maj(); };
-      img.src = imageUrl(p, 400);
       const c = document.createElement("figcaption");
       c.textContent = `Jour ${i + 1} : ${p.titre}`;
+      const echec = (msg) => { f.className = "ko"; ko++; c.textContent += " ⚠️ " + msg; maj(); };
+      resoudreImage(p, 400)
+        .then((infos) => {
+          img.onload = () => { f.className = "ok"; ok++; maj(); };
+          img.onerror = () => echec("image illisible");
+          img.src = infos.url;
+        })
+        .catch((e) => echec(e.message));
       f.append(img, c);
       g.append(f);
     });
