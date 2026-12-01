@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérifier les images</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #16131f; color: #f1ecfa; margin: 0; padding: 16px; }
+  h2 { margin-top: 28px; }
+  #resume { font-size: 1.1rem; font-weight: 600; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  figure { margin: 0; background: #221d30; border-radius: 10px; padding: 8px; border: 2px solid #3b3352; }
+  figure.ok { border-color: #57c27a; } figure.ko { border-color: #e5626a; }
+  img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: #000; }
+  figcaption { font-size: .8rem; margin-top: 6px; word-break: break-word; }
+</style>
+</head>
+<body>
+<h1>Vérification des images</h1>
+<p>Chaque image est affichée recadrée en carré, comme dans le jeu. Bordure rouge = fichier introuvable : corrige son nom dans <code>js/puzzles.js</code>.</p>
+<p id="resume">Chargement…</p>
+<div id="contenu"></div>
+<script src="../js/puzzles.js"></script>
+<script>
+  let ok = 0, ko = 0, total = 0;
+  const maj = () => document.getElementById("resume").textContent =
+    `${ok} OK · ${ko} en erreur · ${total - ok - ko} en cours`;
+  for (const m of MODES) {
+    const h = document.createElement("h2");
+    h.textContent = `${m.emoji} ${m.nom} (${m.puzzles.length})`;
+    const g = document.createElement("div");
+    g.className = "grille";
+    document.getElementById("contenu").append(h, g);
+    m.puzzles.forEach((p, i) => {
+      total++;
+      const f = document.createElement("figure");
+      const img = document.createElement("img");
+      img.onload = () => { f.className = "ok"; ok++; maj(); };
+      img.onerror = () => { f.className = "ko"; ko++; maj(); };
+      img.src = imageUrl(p, 400);
+      const c = document.createElement("figcaption");
+      c.textContent = `Jour ${i + 1} : ${p.titre}`;
+      f.append(img, c);
+      g.append(f);
+    });
+  }
+  maj();
+</script>
+</body>
+</html>
